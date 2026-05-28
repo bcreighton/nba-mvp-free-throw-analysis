@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBA MVP Free Throw Advantage | 2005–2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0e1a; --bg2: #141824; --bg3: #1e2538;
+  --accent: #00d4aa; --accent2: #f59e0b; --accent3: #818cf8;
+  --text: #e2e8f0; --dim: #94a3b8; --border: rgba(255,255,255,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+
+/* HEADER */
+.header { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); padding: 28px 32px 22px; border-bottom: 1px solid var(--border); }
+.header h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.5px; }
+.header h1 span { color: var(--accent); }
+.header p { color: var(--dim); font-size: 0.85rem; margin-top: 4px; }
+.badge { display: inline-block; background: rgba(0,212,170,0.12); color: var(--accent); border: 1px solid rgba(0,212,170,0.3); border-radius: 4px; padding: 2px 8px; font-size: 0.72rem; font-weight: 600; margin-top: 8px; letter-spacing: 0.5px; }
+
+/* KPI BAND */
+.kpi-band { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: var(--border); border-bottom: 1px solid var(--border); }
+.kpi { background: var(--bg2); padding: 18px 24px; }
+.kpi .val { font-size: 2rem; font-weight: 800; line-height: 1; }
+.kpi .val.green { color: var(--accent); }
+.kpi .val.amber { color: var(--accent2); }
+.kpi .val.purple { color: var(--accent3); }
+.kpi .val.red { color: #ef4444; }
+.kpi .label { font-size: 0.75rem; color: var(--dim); margin-top: 4px; line-height: 1.3; }
+
+/* CONTROLS */
+.controls { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.controls label { font-size: 0.78rem; color: var(--dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.player-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 0.75rem; cursor: pointer; transition: all 0.15s; user-select: none; }
+.chip.active { border-color: var(--accent); color: var(--accent); background: rgba(0,212,170,0.1); }
+.chip:hover { border-color: rgba(255,255,255,0.3); }
+
+/* TABS */
+.tabs { display: flex; gap: 0; background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 24px; overflow-x: auto; }
+.tab { padding: 12px 20px; font-size: 0.82rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; color: var(--dim); white-space: nowrap; transition: all 0.15s; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab:hover { color: var(--text); }
+
+/* CONTENT */
+.tab-panel { display: none; padding: 24px; }
+.tab-panel.active { display: block; }
+
+/* CARDS */
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+.card-title { font-size: 0.85rem; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.card-subtitle { font-size: 0.75rem; color: var(--dim); margin-bottom: 16px; opacity: 0.7; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+/* QUADRANT */
+.quadrant-wrap { position: relative; }
+.quad-labels { position: absolute; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.35; pointer-events: none; }
+.q-top-right { top: 10px; right: 10px; color: var(--accent); text-align: right; }
+.q-top-left { top: 10px; left: 10px; color: #f59e0b; }
+.q-bot-right { bottom: 10px; right: 10px; color: #818cf8; text-align: right; }
+.q-bot-left { bottom: 10px; left: 10px; color: #94a3b8; }
+
+/* SEASON SELECTOR */
+.season-sel { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.season-sel select { background: var(--bg3); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; font-size: 0.85rem; cursor: pointer; }
+.stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 12px; }
+.stat-box { background: var(--bg3); border-radius: 8px; padding: 12px; }
+.stat-box .sv { font-size: 1.4rem; font-weight: 800; }
+.stat-box .sl { font-size: 0.72rem; color: var(--dim); margin-top: 2px; }
+.stat-box.highlight { border: 1px solid var(--accent); }
+.stat-box.highlight .sv { color: var(--accent); }
+.stat-box.warn { border: 1px solid #f59e0b; }
+.stat-box.warn .sv { color: #f59e0b; }
+.stat-box.danger { border: 1px solid #ef4444; }
+.stat-box.danger .sv { color: #ef4444; }
+
+/* TABLE */
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.data-table th { background: var(--bg3); padding: 10px 12px; text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--dim); cursor: pointer; white-space: nowrap; }
+.data-table th:hover { color: var(--accent); }
+.data-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+.data-table tr:hover td { background: var(--bg3); }
+.data-table .pos { color: var(--accent); font-weight: 700; }
+.data-table .neg { color: #ef4444; font-weight: 700; }
+.data-table .neut { color: #f59e0b; }
+.pill { display: inline-block; border-radius: 4px; padding: 2px 7px; font-size: 0.68rem; font-weight: 700; }
+.pill.q1 { background: rgba(0,212,170,0.15); color: var(--accent); }
+.pill.q2 { background: rgba(245,158,11,0.15); color: #f59e0b; }
+.pill.q3 { background: rgba(129,140,248,0.15); color: #818cf8; }
+
+/* LEGEND */
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.73rem; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+/* INSIGHT BOX */
+.insight { background: rgba(0,212,170,0.07); border: 1px solid rgba(0,212,170,0.2); border-radius: 8px; padding: 12px 16px; font-size: 0.8rem; line-height: 1.5; color: var(--dim); margin-top: 14px; }
+.insight strong { color: var(--text); }
+
+/* TOOLTIP */
+#tooltip { position: fixed; background: #1e2538; border: 1px solid rgba(0,212,170,0.4); border-radius: 10px; padding: 14px 16px; font-size: 0.78rem; pointer-events: none; z-index: 1000; min-width: 220px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); display: none; }
+#tooltip .tt-name { font-size: 0.95rem; font-weight: 800; margin-bottom: 8px; }
+#tooltip .tt-row { display: flex; justify-content: space-between; gap: 20px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+#tooltip .tt-row:last-child { border-bottom: none; }
+#tooltip .tt-label { color: var(--dim); }
+#tooltip .tt-val { font-weight: 700; }
+#tooltip .tt-pos { color: var(--accent); }
+#tooltip .tt-neg { color: #ef4444; }
+#tooltip .tt-warn { color: #f59e0b; }
+
+@media (max-width: 768px) {
+  .kpi-band { grid-template-columns: repeat(2,1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: 1fr; }
+  .stat-grid { grid-template-columns: repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>NBA MVP <span>Free Throw Advantage</span> Analysis</h1>
+  <p>21-season study (2005–06 → 2025–26) — FTA volume, scoring adjustments, and peer comparisons</p>
+  <span class="badge">RESEARCH TOOL · EXPLORATORY ANALYSIS</span>
+</div>
+
+<div class="kpi-band">
+  <div class="kpi"><div class="val green" id="kpi1">90%</div><div class="label">MVPs above league-avg FTA<br>(19 of 21 seasons)</div></div>
+  <div class="kpi"><div class="val amber" id="kpi2">71%</div><div class="label">MVPs above top-scorer avg FTA<br>(15 of 21 seasons)</div></div>
+  <div class="kpi"><div class="val purple" id="kpi3">+3.1</div><div class="label">Avg extra FTA/game vs league avg<br>across all 21 MVP seasons</div></div>
+  <div class="kpi"><div class="val red" id="kpi4">+2.5</div><div class="label">Avg extra PPG from FTs vs<br>league-average FTA access</div></div>
+</div>
+
+<div class="controls">
+  <label>Filter by Player:</label>
+  <div class="player-chips" id="playerChips"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab(0)">Quadrant Map</div>
+  <div class="tab" onclick="switchTab(1)">FTA Timeline</div>
+  <div class="tab" onclick="switchTab(2)">Adjusted Scoring</div>
+  <div class="tab" onclick="switchTab(3)">Season Drill-Down</div>
+  <div class="tab" onclick="switchTab(4)">Full Data Table</div>
+</div>
+
+<!-- TAB 0: QUADRANT -->
+<div class="tab-panel active" id="panel0">
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">Free Throw Advantage Quadrant Map</div>
+    <div class="card-subtitle">X-axis = FTA/game vs league average · Y-axis = FTA/game vs top-scorer average · Bubble size = PPG · Each bubble = one MVP season</div>
+    <div class="legend" id="quadLegend"></div>
+    <div style="position:relative;height:500px;">
+      <canvas id="quadChart"></canvas>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px;">
+      <div style="background:rgba(0,212,170,0.07);border:1px solid rgba(0,212,170,0.2);border-radius:8px;padding:12px;text-align:center;">
+        <div style="color:var(--accent);font-size:1.4rem;font-weight:800;">14</div>
+        <div style="font-size:0.75rem;color:var(--dim);margin-top:4px;">FT Volume Leaders<br>(above both benchmarks)</div>
+      </div>
+      <div style="background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:8px;padding:12px;text-align:center;">
+        <div style="color:#f59e0b;font-size:1.4rem;font-weight:800;">4</div>
+        <div style="font-size:0.75rem;color:var(--dim);margin-top:4px;">Moderate Advantage<br>(above league, below peer scorers)</div>
+      </div>
+      <div style="background:rgba(129,140,248,0.07);border:1px solid rgba(129,140,248,0.2);border-radius:8px;padding:12px;text-align:center;">
+        <div style="color:#818cf8;font-size:1.4rem;font-weight:800;">2</div>
+        <div style="font-size:0.75rem;color:var(--dim);margin-top:4px;">Efficiency MVPs<br>(below both benchmarks)</div>
+      </div>
+    </div>
+    <div class="insight">
+      <strong>Reading the chart:</strong> Points in the upper-right quadrant had a FT access advantage over <em>both</em> the average NBA player and their elite-scoring peers. Points in the lower-right had more FTA than the average player but fewer than their top-scoring counterparts. Lower-left (Nash, Curry '15) won MVP while actually <em>below</em> league average in FTA — the efficiency outliers.
+    </div>
+  </div>
+</div>
+
+<!-- TAB 1: TIMELINE -->
+<div class="tab-panel" id="panel1">
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">FTA Per Game — 20-Year Timeline</div>
+    <div class="card-subtitle">MVP actual FTA vs league average vs top-scorer average (toggle lines below)</div>
+    <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.8rem;"><input type="checkbox" id="togMvp" checked onchange="updateTimeline()"> <span style="color:#00d4aa">● MVP FTA/game</span></label>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.8rem;"><input type="checkbox" id="togLeague" checked onchange="updateTimeline()"> <span style="color:#f59e0b">● League Avg FTA</span></label>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.8rem;"><input type="checkbox" id="togTop" checked onchange="updateTimeline()"> <span style="color:#818cf8">● Top-Scorer Avg FTA</span></label>
+    </div>
+    <div style="height:340px;"><canvas id="timelineChart"></canvas></div>
+    <div class="insight" style="margin-top:16px;">
+      <strong>Key trend:</strong> League-average FTA has declined from ~5.2 (2010–11) to ~4.6 (2025–26) as the 3-point era shifted scoring away from the paint. MVPs who relied heavily on the line (Harden, Westbrook, Giannis, Embiid) show the widest gap vs peers. The Jokic era showed MVPs repeatedly awarded <em>below</em> the top-scorer average — SGA's back-to-back wins snap that trend with strong FT volume.
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">FTA League Rank — Overall & Among Top Scorers</div>
+    <div class="card-subtitle">Lower rank = fewer FTA/game. #1 = most FTA in league.</div>
+    <div style="height:280px;"><canvas id="rankChart"></canvas></div>
+    <div class="insight" style="margin-top:16px;">
+      <strong>Rank pattern:</strong> Durant '13–14, LeBron '09–10, Harden '17–18 each led the entire league in FTA in their MVP season. Nash '05–06 ranked 58th. Jokic's three MVPs show ranks of 21st, 8th, and 19th — consistently low. SGA's back-to-back MVPs ('24–25, '25–26) both rank 2nd and 3rd league-wide — elite FT volume on both wins.
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: ADJUSTED SCORING -->
+<div class="tab-panel" id="panel2">
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">Adjusted PPG — What Would They Have Scored?</div>
+    <div class="card-subtitle">Actual PPG vs adjusted PPG if the MVP had league-avg FTA or top-scorer-avg FTA (FT% held constant)</div>
+    <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:6px;font-size:0.78rem;"><span style="width:12px;height:12px;background:#00d4aa;border-radius:2px;display:inline-block;"></span> Actual PPG</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:0.78rem;"><span style="width:12px;height:12px;background:#f59e0b;border-radius:2px;display:inline-block;"></span> Adj PPG (if had league-avg FTA)</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:0.78rem;"><span style="width:12px;height:12px;background:#818cf8;border-radius:2px;display:inline-block;"></span> Adj PPG (if had top-scorer-avg FTA)</div>
+    </div>
+    <div style="height:360px;"><canvas id="adjChart"></canvas></div>
+    <div class="insight" style="margin-top:16px;">
+      <strong>Methodology:</strong> Adjusted PPG = Actual PPG − Actual FTM + (Reference FTA × FT%). This holds field-goal scoring constant and only adjusts free throw production. A large gap between actual and adjusted PPG indicates the MVP's scoring was disproportionately FT-dependent. <strong>Embiid '22–23</strong> shows the largest downward adjustment: 33.1 → ~27.3 PPG with league-average FTA.
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Extra PPG Generated From FT Volume Advantage</div>
+    <div class="card-subtitle">Positive = MVP scored more than if they had reference-group FTA access. Negative = they were disadvantaged.</div>
+    <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:6px;font-size:0.78rem;"><span style="width:12px;height:12px;background:#f59e0b;border-radius:2px;display:inline-block;"></span> vs League Avg</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:0.78rem;"><span style="width:12px;height:12px;background:#818cf8;border-radius:2px;display:inline-block;"></span> vs Top-Scorer Avg</div>
+    </div>
+    <div style="height:280px;"><canvas id="extraPPGChart"></canvas></div>
+    <div class="insight" style="margin-top:16px;">
+      <strong>Takeaway:</strong> On average, MVP seasons generated <strong>+2.5 extra PPG</strong> purely from having more FTA than a typical NBA player. Against their scoring peers, MVPs still averaged <strong>+1.4 extra PPG</strong> from FT volume. Nash '05–06 and Curry '14–15 are the only MVPs who were <em>penalized</em> on this metric vs the league average.
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: SEASON DRILL-DOWN -->
+<div class="tab-panel" id="panel3">
+  <div class="season-sel">
+    <label style="font-size:0.82rem;color:var(--dim);font-weight:600;">SELECT SEASON:</label>
+    <select id="seasonSel" onchange="updateDrillDown()"></select>
+  </div>
+  <div class="grid-2" style="margin-bottom:16px;">
+    <div class="card" id="seasonCard">
+      <div class="card-title" id="drillTitle">Season Overview</div>
+      <div class="stat-grid" id="drillStats"></div>
+      <div class="insight" id="drillInsight" style="margin-top:12px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top Scorers FTA Scatter — That Season</div>
+      <div class="card-subtitle">All top-25 scorers plotted by PPG vs FTA. MVP highlighted in teal.</div>
+      <div style="height:300px;"><canvas id="drillScatter"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">FTA Comparison — MVP vs Benchmarks</div>
+    <div style="height:180px;"><canvas id="drillBar"></canvas></div>
+  </div>
+</div>
+
+<!-- TAB 4: DATA TABLE -->
+<div class="tab-panel" id="panel4">
+  <div class="card">
+    <div class="card-title">Full Dataset — All 20 MVP Seasons</div>
+    <div class="card-subtitle">Click column headers to sort. Shading = quadrant classification.</div>
+    <div style="overflow-x:auto;margin-top:8px;">
+      <table class="data-table" id="dataTable">
+        <thead>
+          <tr>
+            <th onclick="sortTable(0)">Season ↕</th>
+            <th onclick="sortTable(1)">MVP ↕</th>
+            <th onclick="sortTable(2)">PPG ↕</th>
+            <th onclick="sortTable(3)">FTA/G ↕</th>
+            <th onclick="sortTable(4)">FT% ↕</th>
+            <th onclick="sortTable(5)">FTA Rank ↕</th>
+            <th onclick="sortTable(6)">Lg Avg FTA ↕</th>
+            <th onclick="sortTable(7)">Top32 Avg ↕</th>
+            <th onclick="sortTable(8)">+/- vs League ↕</th>
+            <th onclick="sortTable(9)">+/- vs Peers ↕</th>
+            <th onclick="sortTable(10)">Extra PPG (Lg) ↕</th>
+            <th onclick="sortTable(11)">Adj PPG (Lg) ↕</th>
+            <th onclick="sortTable(12)">Adj PPG (T32) ↕</th>
+            <th onclick="sortTable(13)">TS% ↕</th>
+            <th onclick="sortTable(14)">Class ↕</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+// ─── RAW DATA ────────────────────────────────────────────────────────────────
+const raw = [
+  {season:"2005-06",mvp:"Steve Nash",ppg:18.8,fta:3.5,ftm:3.3,ft_pct:0.921,gp:79,rank_overall:58,rank_top32:32,lg_avg:5.02,top_avg:7.04,ts:0.632},
+  {season:"2006-07",mvp:"Dirk Nowitzki",ppg:24.6,fta:7.1,ftm:6.4,ft_pct:0.904,gp:78,rank_overall:11,rank_top32:8,lg_avg:4.96,top_avg:7.01,ts:0.605},
+  {season:"2007-08",mvp:"Kobe Bryant",ppg:28.3,fta:9.0,ftm:7.6,ft_pct:0.840,gp:82,rank_overall:6,rank_top32:3,lg_avg:4.92,top_avg:6.82,ts:0.576},
+  {season:"2008-09",mvp:"LeBron James",ppg:28.4,fta:9.4,ftm:7.3,ft_pct:0.780,gp:81,rank_overall:3,rank_top32:2,lg_avg:5.00,top_avg:6.61,ts:0.591},
+  {season:"2009-10",mvp:"LeBron James",ppg:29.7,fta:10.2,ftm:7.8,ft_pct:0.767,gp:76,rank_overall:1,rank_top32:1,lg_avg:5.16,top_avg:6.47,ts:0.604},
+  {season:"2010-11",mvp:"Derrick Rose",ppg:25.0,fta:6.9,ftm:5.9,ft_pct:0.858,gp:81,rank_overall:11,rank_top32:11,lg_avg:5.20,top_avg:6.79,ts:0.550},
+  {season:"2011-12",mvp:"LeBron James",ppg:27.1,fta:8.1,ftm:6.2,ft_pct:0.771,gp:62,rank_overall:3,rank_top32:3,lg_avg:4.94,top_avg:5.64,ts:0.605},
+  {season:"2012-13",mvp:"LeBron James",ppg:26.8,fta:7.0,ftm:5.3,ft_pct:0.753,gp:76,rank_overall:6,rank_top32:5,lg_avg:5.26,top_avg:5.39,ts:0.640},
+  {season:"2013-14",mvp:"Kevin Durant",ppg:32.0,fta:9.9,ftm:8.7,ft_pct:0.873,gp:81,rank_overall:1,rank_top32:1,lg_avg:5.06,top_avg:6.05,ts:0.635},
+  {season:"2014-15",mvp:"Stephen Curry",ppg:23.8,fta:4.2,ftm:3.9,ft_pct:0.914,gp:80,rank_overall:26,rank_top32:25,lg_avg:5.00,top_avg:5.74,ts:0.638},
+  {season:"2015-16",mvp:"Stephen Curry",ppg:30.1,fta:5.1,ftm:4.6,ft_pct:0.908,gp:79,rank_overall:23,rank_top32:20,lg_avg:4.88,top_avg:6.11,ts:0.669},
+  {season:"2016-17",mvp:"Russell Westbrook",ppg:31.6,fta:10.4,ftm:8.8,ft_pct:0.845,gp:81,rank_overall:2,rank_top32:2,lg_avg:5.04,top_avg:6.63,ts:0.554},
+  {season:"2017-18",mvp:"James Harden",ppg:30.4,fta:10.1,ftm:8.7,ft_pct:0.858,gp:72,rank_overall:1,rank_top32:1,lg_avg:4.94,top_avg:5.68,ts:0.619},
+  {season:"2018-19",mvp:"Giannis Antetokounmpo",ppg:27.7,fta:9.5,ftm:6.9,ft_pct:0.729,gp:72,rank_overall:3,rank_top32:3,lg_avg:5.12,top_avg:6.10,ts:0.644},
+  {season:"2019-20",mvp:"Giannis Antetokounmpo",ppg:29.5,fta:10.0,ftm:6.3,ft_pct:0.633,gp:63,rank_overall:2,rank_top32:2,lg_avg:5.08,top_avg:6.50,ts:0.613},
+  {season:"2020-21",mvp:"Nikola Jokic",ppg:26.4,fta:5.5,ftm:4.8,ft_pct:0.868,gp:72,rank_overall:21,rank_top32:20,lg_avg:4.56,top_avg:6.19,ts:0.647},
+  {season:"2021-22",mvp:"Nikola Jokic",ppg:27.1,fta:6.3,ftm:5.1,ft_pct:0.810,gp:74,rank_overall:8,rank_top32:8,lg_avg:4.70,top_avg:5.71,ts:0.661},
+  {season:"2022-23",mvp:"Joel Embiid",ppg:33.1,fta:11.7,ftm:10.0,ft_pct:0.857,gp:66,rank_overall:2,rank_top32:2,lg_avg:4.88,top_avg:7.16,ts:0.655},
+  {season:"2023-24",mvp:"Nikola Jokic",ppg:26.4,fta:5.5,ftm:4.5,ft_pct:0.817,gp:79,rank_overall:19,rank_top32:22,lg_avg:4.72,top_avg:6.10,ts:0.650},
+  {season:"2024-25",mvp:"Shai Gilgeous-Alexander",ppg:32.7,fta:8.8,ftm:7.9,ft_pct:0.898,gp:76,rank_overall:2,rank_top32:2,lg_avg:4.64,top_avg:5.89,ts:0.637},
+  {season:"2025-26",mvp:"Shai Gilgeous-Alexander",ppg:31.1,fta:9.0,ftm:7.9,ft_pct:0.879,gp:68,rank_overall:3,rank_top32:3,lg_avg:4.58,top_avg:6.66,ts:0.665}
+];
+
+// Top-25 scorers per season for drill-down scatter
+const scorers = {
+  "2005-06":[{p:"Kobe Bryant",ppg:35.4,fta:10.2},{p:"Allen Iverson",ppg:33.0,fta:11.5},{p:"LeBron James",ppg:31.4,fta:10.3},{p:"Gilbert Arenas",ppg:29.3,fta:10.0},{p:"Dwyane Wade",ppg:27.2,fta:10.7},{p:"Paul Pierce",ppg:26.8,fta:10.3},{p:"Dirk Nowitzki",ppg:26.6,fta:7.4},{p:"Carmelo Anthony",ppg:26.5,fta:8.9},{p:"Michael Redd",ppg:25.4,fta:7.1},{p:"Ray Allen",ppg:25.1,fta:4.6},{p:"Elton Brand",ppg:24.7,fta:7.2},{p:"Vince Carter",ppg:24.2,fta:7.6},{p:"Jason Richardson",ppg:23.2,fta:5.5},{p:"Chris Bosh",ppg:22.5,fta:8.3},{p:"Shawn Marion",ppg:21.8,fta:3.7},{p:"Kevin Garnett",ppg:21.8,fta:6.4},{p:"Mike Bibby",ppg:21.1,fta:4.9},{p:"Antawn Jamison",ppg:20.5,fta:3.6},{p:"Pau Gasol",ppg:20.4,fta:7.7},{p:"Mike James",ppg:20.3,fta:4.3},{p:"Chris Webber",ppg:20.2,fta:4.6},{p:"Joe Johnson",ppg:20.2,fta:4.0},{p:"Richard Hamilton",ppg:20.1,fta:3.8},{p:"Rashard Lewis",ppg:20.1,fta:5.5},{p:"Steve Nash",ppg:18.8,fta:3.5,mvp:true}],
+  "2006-07":[{p:"Kobe Bryant",ppg:31.6,fta:10.0},{p:"Carmelo Anthony",ppg:28.9,fta:8.7},{p:"Gilbert Arenas",ppg:28.4,fta:9.7},{p:"LeBron James",ppg:27.3,fta:9.0},{p:"Allen Iverson",ppg:26.3,fta:9.4},{p:"Vince Carter",ppg:25.2,fta:7.0},{p:"Tracy McGrady",ppg:24.6,fta:6.9},{p:"Dirk Nowitzki",ppg:24.6,fta:7.1,mvp:true},{p:"Zach Randolph",ppg:23.6,fta:7.1},{p:"Chris Bosh",ppg:22.6,fta:8.6},{p:"Kevin Garnett",ppg:22.4,fta:6.6},{p:"Rashard Lewis",ppg:22.4,fta:5.3},{p:"Ben Gordon",ppg:21.4,fta:5.4},{p:"Carlos Boozer",ppg:20.9,fta:5.0},{p:"Pau Gasol",ppg:20.8,fta:6.8},{p:"Elton Brand",ppg:20.5,fta:5.8},{p:"Amar'e Stoudemire",ppg:20.4,fta:7.1},{p:"Kevin Martin",ppg:20.2,fta:7.1},{p:"Baron Davis",ppg:20.1,fta:5.9},{p:"Tim Duncan",ppg:20.0,fta:7.1},{p:"Antawn Jamison",ppg:19.8,fta:4.4},{p:"Richard Hamilton",ppg:19.8,fta:5.4},{p:"Eddy Curry",ppg:19.5,fta:8.1},{p:"Jermaine O'Neal",ppg:19.4,fta:6.5},{p:"Caron Butler",ppg:19.1,fta:5.2}],
+  "2007-08":[{p:"LeBron James",ppg:30.0,fta:10.3},{p:"Kobe Bryant",ppg:28.3,fta:9.0,mvp:true},{p:"Allen Iverson",ppg:26.4,fta:9.7},{p:"Carmelo Anthony",ppg:25.7,fta:7.7},{p:"Amar'e Stoudemire",ppg:25.2,fta:8.7},{p:"Kevin Martin",ppg:23.7,fta:9.5},{p:"Dirk Nowitzki",ppg:23.6,fta:7.1},{p:"Michael Redd",ppg:22.7,fta:6.8},{p:"Richard Jefferson",ppg:22.6,fta:8.3},{p:"Chris Bosh",ppg:22.3,fta:8.3},{p:"Corey Maggette",ppg:22.1,fta:9.7},{p:"Baron Davis",ppg:21.8,fta:5.2},{p:"Jason Richardson",ppg:21.8,fta:4.0},{p:"Joe Johnson",ppg:21.7,fta:4.6},{p:"Tracy McGrady",ppg:21.6,fta:5.4},{p:"Antawn Jamison",ppg:21.4,fta:5.5},{p:"Vince Carter",ppg:21.3,fta:5.6},{p:"Carlos Boozer",ppg:21.1,fta:4.9},{p:"Chris Paul",ppg:21.1,fta:4.9},{p:"Al Jefferson",ppg:21.0,fta:4.8},{p:"Dwight Howard",ppg:20.7,fta:10.9},{p:"David West",ppg:20.6,fta:4.6},{p:"Jamal Crawford",ppg:20.6,fta:4.8},{p:"Caron Butler",ppg:20.3,fta:4.5},{p:"Kevin Durant",ppg:20.3,fta:5.6}],
+  "2008-09":[{p:"Dwyane Wade",ppg:30.2,fta:9.8},{p:"LeBron James",ppg:28.4,fta:9.4,mvp:true},{p:"Kobe Bryant",ppg:26.8,fta:6.9},{p:"Dirk Nowitzki",ppg:25.9,fta:6.7},{p:"Danny Granger",ppg:25.8,fta:6.9},{p:"Kevin Durant",ppg:25.3,fta:7.1},{p:"Chris Paul",ppg:22.8,fta:6.7},{p:"Carmelo Anthony",ppg:22.8,fta:7.1},{p:"Chris Bosh",ppg:22.7,fta:8.0},{p:"Brandon Roy",ppg:22.6,fta:6.5},{p:"Antawn Jamison",ppg:22.2,fta:5.6},{p:"Tony Parker",ppg:22.0,fta:5.0},{p:"Joe Johnson",ppg:21.4,fta:4.6},{p:"Devin Harris",ppg:21.3,fta:8.8},{p:"David West",ppg:21.0,fta:5.5},{p:"Caron Butler",ppg:20.8,fta:6.0},{p:"Vince Carter",ppg:20.8,fta:5.1},{p:"Stephen Jackson",ppg:20.7,fta:6.0},{p:"Ben Gordon",ppg:20.7,fta:4.7},{p:"Dwight Howard",ppg:20.6,fta:10.7},{p:"Paul Pierce",ppg:20.5,fta:6.8},{p:"Al Harrington",ppg:20.1,fta:4.0},{p:"Jamal Crawford",ppg:19.7,fta:5.3},{p:"Yao Ming",ppg:19.7,fta:5.7},{p:"Richard Jefferson",ppg:19.6,fta:6.3}],
+  "2009-10":[{p:"Kevin Durant",ppg:30.1,fta:10.2},{p:"LeBron James",ppg:29.7,fta:10.2,mvp:true},{p:"Carmelo Anthony",ppg:28.2,fta:8.9},{p:"Kobe Bryant",ppg:27.0,fta:7.4},{p:"Dwyane Wade",ppg:26.6,fta:9.1},{p:"Monta Ellis",ppg:25.5,fta:6.1},{p:"Dirk Nowitzki",ppg:25.0,fta:7.2},{p:"Danny Granger",ppg:24.1,fta:6.9},{p:"Chris Bosh",ppg:24.0,fta:8.4},{p:"Amar'e Stoudemire",ppg:23.1,fta:7.7},{p:"Brandon Roy",ppg:21.5,fta:6.8},{p:"Joe Johnson",ppg:21.3,fta:3.5},{p:"Derrick Rose",ppg:20.8,fta:4.3},{p:"Zach Randolph",ppg:20.8,fta:5.7},{p:"Stephen Jackson",ppg:20.6,fta:5.4},{p:"David Lee",ppg:20.2,fta:4.1},{p:"Tyreke Evans",ppg:20.1,fta:6.5},{p:"Corey Maggette",ppg:19.8,fta:7.9},{p:"Rudy Gay",ppg:19.6,fta:5.0},{p:"Aaron Brooks",ppg:19.6,fta:3.6},{p:"Chauncey Billups",ppg:19.5,fta:7.0},{p:"Carlos Boozer",ppg:19.5,fta:4.9},{p:"David West",ppg:19.0,fta:4.2},{p:"Brook Lopez",ppg:18.8,fta:6.2},{p:"Antawn Jamison",ppg:18.7,fta:4.5}],
+  "2010-11":[{p:"Kevin Durant",ppg:27.7,fta:8.7},{p:"LeBron James",ppg:26.7,fta:8.4},{p:"Carmelo Anthony",ppg:25.6,fta:7.9},{p:"Dwyane Wade",ppg:25.5,fta:8.6},{p:"Kobe Bryant",ppg:25.3,fta:7.1},{p:"Amar'e Stoudemire",ppg:25.3,fta:7.7},{p:"Derrick Rose",ppg:25.0,fta:6.9,mvp:true},{p:"Monta Ellis",ppg:24.1,fta:5.4},{p:"Kevin Martin",ppg:23.5,fta:8.4},{p:"Dirk Nowitzki",ppg:23.0,fta:6.1},{p:"Dwight Howard",ppg:22.9,fta:11.7},{p:"Blake Griffin",ppg:22.5,fta:8.5},{p:"Russell Westbrook",ppg:21.9,fta:7.7},{p:"LaMarcus Aldridge",ppg:21.8,fta:5.5},{p:"Andrea Bargnani",ppg:21.4,fta:5.3},{p:"Danny Granger",ppg:20.5,fta:5.9},{p:"Brook Lopez",ppg:20.4,fta:6.0},{p:"Kevin Love",ppg:20.2,fta:6.8},{p:"Deron Williams",ppg:20.1,fta:6.3},{p:"Zach Randolph",ppg:20.1,fta:5.3},{p:"Michael Beasley",ppg:19.2,fta:4.0},{p:"Paul Pierce",ppg:18.9,fta:5.6},{p:"David West",ppg:18.9,fta:4.7},{p:"Pau Gasol",ppg:18.8,fta:5.2},{p:"Chris Bosh",ppg:18.7,fta:6.1}],
+  "2011-12":[{p:"Kevin Durant",ppg:28.0,fta:7.6},{p:"Kobe Bryant",ppg:27.9,fta:7.8},{p:"LeBron James",ppg:27.1,fta:8.1,mvp:true},{p:"Kevin Love",ppg:26.0,fta:8.4},{p:"Russell Westbrook",ppg:23.6,fta:6.3},{p:"Carmelo Anthony",ppg:22.6,fta:6.7},{p:"Dwyane Wade",ppg:22.1,fta:6.1},{p:"LaMarcus Aldridge",ppg:21.7,fta:5.0},{p:"Dirk Nowitzki",ppg:21.6,fta:5.7},{p:"Deron Williams",ppg:21.0,fta:5.5},{p:"Blake Griffin",ppg:20.7,fta:7.1},{p:"Dwight Howard",ppg:20.6,fta:10.6},{p:"Monta Ellis",ppg:20.4,fta:4.7},{p:"David Lee",ppg:20.1,fta:4.9},{p:"Chris Paul",ppg:19.8,fta:5.0},{p:"Paul Pierce",ppg:19.4,fta:5.6},{p:"Al Jefferson",ppg:19.2,fta:2.9},{p:"Brandon Jennings",ppg:19.1,fta:3.6},{p:"Rudy Gay",ppg:19.0,fta:4.0},{p:"Joe Johnson",ppg:18.8,fta:3.1},{p:"Josh Smith",ppg:18.8,fta:4.9},{p:"Andrew Bynum",ppg:18.7,fta:5.6},{p:"Danny Granger",ppg:18.7,fta:4.7},{p:"Marcus Thornton",ppg:18.7,fta:3.2},{p:"Kyrie Irving",ppg:18.5,fta:3.8}],
+  "2012-13":[{p:"Carmelo Anthony",ppg:28.7,fta:7.6},{p:"Kevin Durant",ppg:28.1,fta:9.3},{p:"Kobe Bryant",ppg:27.3,fta:8.0},{p:"LeBron James",ppg:26.8,fta:7.0,mvp:true},{p:"James Harden",ppg:25.9,fta:10.2},{p:"Russell Westbrook",ppg:23.2,fta:7.0},{p:"Stephen Curry",ppg:22.9,fta:3.7},{p:"Kyrie Irving",ppg:22.5,fta:4.9},{p:"Dwyane Wade",ppg:21.2,fta:6.2},{p:"LaMarcus Aldridge",ppg:21.1,fta:4.7},{p:"Tony Parker",ppg:20.3,fta:5.0},{p:"Brook Lopez",ppg:19.4,fta:5.3},{p:"Monta Ellis",ppg:19.2,fta:4.6},{p:"Damian Lillard",ppg:19.0,fta:3.9},{p:"Deron Williams",ppg:18.9,fta:4.7},{p:"Paul Pierce",ppg:18.6,fta:5.5},{p:"David Lee",ppg:18.5,fta:4.1},{p:"Rudy Gay",ppg:18.2,fta:3.9},{p:"DeMar DeRozan",ppg:18.1,fta:5.2},{p:"JR Smith",ppg:18.1,fta:3.9},{p:"Blake Griffin",ppg:18.0,fta:5.3},{p:"Al Jefferson",ppg:17.8,fta:2.8},{p:"Tim Duncan",ppg:17.8,fta:4.3},{p:"Kemba Walker",ppg:17.7,fta:4.5},{p:"Jrue Holiday",ppg:17.7,fta:3.1}],
+  "2013-14":[{p:"Kevin Durant",ppg:32.0,fta:9.9,mvp:true},{p:"Carmelo Anthony",ppg:27.4,fta:7.0},{p:"LeBron James",ppg:27.1,fta:7.6},{p:"Kevin Love",ppg:26.1,fta:8.2},{p:"James Harden",ppg:25.4,fta:9.1},{p:"Blake Griffin",ppg:24.1,fta:8.4},{p:"Stephen Curry",ppg:24.0,fta:4.5},{p:"LaMarcus Aldridge",ppg:23.2,fta:5.2},{p:"DeMarcus Cousins",ppg:22.7,fta:8.4},{p:"DeMar DeRozan",ppg:22.7,fta:8.0},{p:"Al Jefferson",ppg:21.8,fta:3.8},{p:"Paul George",ppg:21.7,fta:5.8},{p:"Dirk Nowitzki",ppg:21.7,fta:4.7},{p:"Kyrie Irving",ppg:20.8,fta:4.8},{p:"Anthony Davis",ppg:20.8,fta:6.6},{p:"Damian Lillard",ppg:20.7,fta:5.2},{p:"Isaiah Thomas",ppg:20.3,fta:5.7},{p:"Goran Dragic",ppg:20.3,fta:5.5},{p:"Rudy Gay",ppg:20.0,fta:5.3},{p:"John Wall",ppg:19.3,fta:4.8},{p:"Chris Paul",ppg:19.1,fta:5.6},{p:"Kevin Martin",ppg:19.1,fta:5.0},{p:"Monta Ellis",ppg:19.0,fta:5.2},{p:"Jamal Crawford",ppg:18.6,fta:4.7},{p:"Klay Thompson",ppg:18.4,fta:2.3}],
+  "2014-15":[{p:"Russell Westbrook",ppg:28.1,fta:9.8},{p:"James Harden",ppg:27.4,fta:10.2},{p:"LeBron James",ppg:25.3,fta:7.7},{p:"Anthony Davis",ppg:24.4,fta:6.8},{p:"DeMarcus Cousins",ppg:24.1,fta:9.2},{p:"Stephen Curry",ppg:23.8,fta:4.2,mvp:true},{p:"LaMarcus Aldridge",ppg:23.4,fta:5.1},{p:"Blake Griffin",ppg:21.9,fta:6.4},{p:"Kyrie Irving",ppg:21.7,fta:4.9},{p:"Klay Thompson",ppg:21.7,fta:3.3},{p:"Dwyane Wade",ppg:21.5,fta:6.0},{p:"Rudy Gay",ppg:21.1,fta:5.8},{p:"Damian Lillard",ppg:21.0,fta:4.9},{p:"DeMar DeRozan",ppg:20.1,fta:7.2},{p:"Jimmy Butler",ppg:20.0,fta:7.1},{p:"Nikola Vucevic",ppg:19.3,fta:2.9},{p:"Gordon Hayward",ppg:19.3,fta:6.1},{p:"Chris Paul",ppg:19.1,fta:3.9},{p:"Monta Ellis",ppg:18.9,fta:3.8},{p:"Pau Gasol",ppg:18.5,fta:4.7},{p:"Victor Oladipo",ppg:17.9,fta:4.4},{p:"Kyle Lowry",ppg:17.8,fta:4.5},{p:"John Wall",ppg:17.6,fta:4.6},{p:"Marc Gasol",ppg:17.4,fta:5.4},{p:"Kemba Walker",ppg:17.3,fta:4.6}],
+  "2015-16":[{p:"Stephen Curry",ppg:30.1,fta:5.1,mvp:true},{p:"James Harden",ppg:29.0,fta:10.2},{p:"Kevin Durant",ppg:28.2,fta:6.9},{p:"DeMarcus Cousins",ppg:26.9,fta:10.2},{p:"LeBron James",ppg:25.3,fta:6.5},{p:"Damian Lillard",ppg:25.1,fta:6.2},{p:"Anthony Davis",ppg:24.3,fta:7.0},{p:"Russell Westbrook",ppg:23.5,fta:7.2},{p:"DeMar DeRozan",ppg:23.5,fta:8.4},{p:"Paul George",ppg:23.1,fta:6.5},{p:"Isaiah Thomas",ppg:22.2,fta:6.6},{p:"Klay Thompson",ppg:22.1,fta:2.8},{p:"Carmelo Anthony",ppg:21.8,fta:5.6},{p:"Kyle Lowry",ppg:21.2,fta:6.4},{p:"Kawhi Leonard",ppg:21.2,fta:4.6},{p:"Jimmy Butler",ppg:20.9,fta:7.1},{p:"Kemba Walker",ppg:20.9,fta:5.4},{p:"CJ McCollum",ppg:20.8,fta:2.8},{p:"Andrew Wiggins",ppg:20.7,fta:7.0},{p:"Brook Lopez",ppg:20.6,fta:5.5},{p:"John Wall",ppg:19.9,fta:4.5},{p:"Gordon Hayward",ppg:19.7,fta:6.0},{p:"Chris Paul",ppg:19.5,fta:4.4},{p:"Dwyane Wade",ppg:19.0,fta:5.5},{p:"Reggie Jackson",ppg:18.8,fta:4.3}],
+  "2016-17":[{p:"Russell Westbrook",ppg:31.6,fta:10.4,mvp:true},{p:"James Harden",ppg:29.1,fta:10.9},{p:"Isaiah Thomas",ppg:28.9,fta:8.5},{p:"Anthony Davis",ppg:28.0,fta:8.6},{p:"DeMar DeRozan",ppg:27.3,fta:8.7},{p:"Damian Lillard",ppg:27.0,fta:7.3},{p:"DeMarcus Cousins",ppg:27.0,fta:9.3},{p:"LeBron James",ppg:26.4,fta:7.2},{p:"Kawhi Leonard",ppg:25.5,fta:7.2},{p:"Stephen Curry",ppg:25.3,fta:4.6},{p:"Kyrie Irving",ppg:25.2,fta:4.6},{p:"Karl-Anthony Towns",ppg:25.1,fta:5.2},{p:"Kevin Durant",ppg:25.1,fta:6.2},{p:"Jimmy Butler",ppg:23.9,fta:8.9},{p:"Paul George",ppg:23.7,fta:5.0},{p:"Andrew Wiggins",ppg:23.6,fta:6.6},{p:"Kemba Walker",ppg:23.2,fta:4.5},{p:"John Wall",ppg:23.1,fta:6.8},{p:"Bradley Beal",ppg:23.1,fta:4.4},{p:"CJ McCollum",ppg:23.0,fta:3.7},{p:"Giannis Antetokounmpo",ppg:22.9,fta:7.7},{p:"Carmelo Anthony",ppg:22.4,fta:4.9},{p:"Kyle Lowry",ppg:22.4,fta:6.1},{p:"Klay Thompson",ppg:22.3,fta:2.8},{p:"Devin Booker",ppg:22.1,fta:5.7}],
+  "2017-18":[{p:"James Harden",ppg:30.4,fta:10.1,mvp:true},{p:"Anthony Davis",ppg:28.1,fta:8.0},{p:"LeBron James",ppg:27.5,fta:6.5},{p:"Damian Lillard",ppg:26.9,fta:7.4},{p:"Giannis Antetokounmpo",ppg:26.9,fta:8.5},{p:"Kevin Durant",ppg:26.4,fta:5.9},{p:"Russell Westbrook",ppg:25.4,fta:7.1},{p:"Kyrie Irving",ppg:24.4,fta:4.4},{p:"LaMarcus Aldridge",ppg:23.1,fta:5.3},{p:"Victor Oladipo",ppg:23.1,fta:4.9},{p:"DeMar DeRozan",ppg:23.0,fta:7.0},{p:"Joel Embiid",ppg:22.9,fta:7.4},{p:"Bradley Beal",ppg:22.6,fta:4.5},{p:"Lou Williams",ppg:22.6,fta:6.2},{p:"Jimmy Butler",ppg:22.2,fta:7.2},{p:"Kemba Walker",ppg:22.1,fta:5.3},{p:"Paul George",ppg:21.9,fta:5.2},{p:"Blake Griffin",ppg:21.4,fta:5.7},{p:"CJ McCollum",ppg:21.4,fta:3.1},{p:"Karl-Anthony Towns",ppg:21.3,fta:4.9},{p:"Donovan Mitchell",ppg:20.5,fta:3.8},{p:"Khris Middleton",ppg:20.1,fta:4.4},{p:"Klay Thompson",ppg:20.0,fta:1.3},{p:"T.J. Warren",ppg:19.6,fta:3.9},{p:"Dennis Schroder",ppg:19.4,fta:4.0}],
+  "2018-19":[{p:"James Harden",ppg:36.1,fta:11.0},{p:"Paul George",ppg:28.0,fta:7.0},{p:"Giannis Antetokounmpo",ppg:27.7,fta:9.5,mvp:true},{p:"Joel Embiid",ppg:27.5,fta:10.1},{p:"Stephen Curry",ppg:27.3,fta:4.2},{p:"Kawhi Leonard",ppg:26.6,fta:7.1},{p:"Devin Booker",ppg:26.6,fta:7.1},{p:"Kevin Durant",ppg:26.0,fta:6.5},{p:"Damian Lillard",ppg:25.8,fta:6.4},{p:"Kemba Walker",ppg:25.6,fta:5.5},{p:"Bradley Beal",ppg:25.6,fta:5.5},{p:"Blake Griffin",ppg:24.5,fta:7.3},{p:"Karl-Anthony Towns",ppg:24.4,fta:5.8},{p:"Kyrie Irving",ppg:23.8,fta:3.7},{p:"Donovan Mitchell",ppg:23.8,fta:5.1},{p:"Zach LaVine",ppg:23.7,fta:6.0},{p:"Russell Westbrook",ppg:22.9,fta:6.2},{p:"Klay Thompson",ppg:21.5,fta:2.0},{p:"Julius Randle",ppg:21.4,fta:6.7},{p:"LaMarcus Aldridge",ppg:21.3,fta:5.1},{p:"DeMar DeRozan",ppg:21.2,fta:5.7},{p:"Luka Doncic",ppg:21.2,fta:6.7},{p:"Jrue Holiday",ppg:21.2,fta:4.0},{p:"D'Angelo Russell",ppg:21.1,fta:2.5},{p:"Mike Conley",ppg:21.1,fta:5.8}],
+  "2019-20":[{p:"James Harden",ppg:34.3,fta:11.8},{p:"Bradley Beal",ppg:30.5,fta:8.0},{p:"Damian Lillard",ppg:30.0,fta:7.8},{p:"Trae Young",ppg:29.6,fta:9.3},{p:"Giannis Antetokounmpo",ppg:29.5,fta:10.0,mvp:true},{p:"Luka Doncic",ppg:28.8,fta:9.2},{p:"Russell Westbrook",ppg:27.2,fta:6.7},{p:"Kawhi Leonard",ppg:27.1,fta:7.1},{p:"Devin Booker",ppg:26.6,fta:7.3},{p:"Anthony Davis",ppg:26.1,fta:8.5},{p:"Zach LaVine",ppg:25.5,fta:5.6},{p:"LeBron James",ppg:25.3,fta:5.7},{p:"Donovan Mitchell",ppg:24.0,fta:4.7},{p:"Brandon Ingram",ppg:23.8,fta:5.9},{p:"Jayson Tatum",ppg:23.4,fta:4.7},{p:"Pascal Siakam",ppg:22.9,fta:5.1},{p:"CJ McCollum",ppg:22.2,fta:2.6},{p:"DeMar DeRozan",ppg:22.1,fta:6.6},{p:"Andrew Wiggins",ppg:21.8,fta:5.0},{p:"De'Aaron Fox",ppg:21.1,fta:6.7},{p:"Khris Middleton",ppg:20.9,fta:3.7},{p:"Collin Sexton",ppg:20.8,fta:4.1},{p:"Spencer Dinwiddie",ppg:20.6,fta:7.0},{p:"Kemba Walker",ppg:20.4,fta:4.3},{p:"Kristaps Porzingis",ppg:20.4,fta:5.0}],
+  "2020-21":[{p:"Stephen Curry",ppg:32.0,fta:6.3},{p:"Bradley Beal",ppg:31.3,fta:7.7},{p:"Damian Lillard",ppg:28.8,fta:7.2},{p:"Joel Embiid",ppg:28.5,fta:10.7},{p:"Giannis Antetokounmpo",ppg:28.1,fta:9.5},{p:"Luka Doncic",ppg:27.7,fta:7.1},{p:"Zach LaVine",ppg:27.4,fta:5.1},{p:"Zion Williamson",ppg:27.0,fta:8.7},{p:"Kyrie Irving",ppg:26.9,fta:4.0},{p:"Jayson Tatum",ppg:26.4,fta:5.3},{p:"Donovan Mitchell",ppg:26.4,fta:6.0},{p:"Nikola Jokic",ppg:26.4,fta:5.5,mvp:true},{p:"Devin Booker",ppg:25.6,fta:5.9},{p:"Trae Young",ppg:25.3,fta:8.7},{p:"De'Aaron Fox",ppg:25.2,fta:7.2},{p:"Kawhi Leonard",ppg:24.8,fta:5.7},{p:"Jaylen Brown",ppg:24.7,fta:4.3},{p:"Collin Sexton",ppg:24.3,fta:6.4},{p:"Julius Randle",ppg:24.1,fta:6.0},{p:"Brandon Ingram",ppg:23.8,fta:5.2},{p:"Nikola Vucevic",ppg:23.4,fta:2.2},{p:"Paul George",ppg:23.3,fta:4.2},{p:"Jerami Grant",ppg:22.3,fta:6.4},{p:"Russell Westbrook",ppg:22.2,fta:6.4},{p:"DeMar DeRozan",ppg:21.6,fta:7.2}],
+  "2021-22":[{p:"Joel Embiid",ppg:30.6,fta:11.8},{p:"Giannis Antetokounmpo",ppg:29.9,fta:11.4},{p:"Luka Doncic",ppg:28.4,fta:7.5},{p:"Trae Young",ppg:28.4,fta:7.3},{p:"DeMar DeRozan",ppg:27.9,fta:7.8},{p:"Nikola Jokic",ppg:27.1,fta:6.3,mvp:true},{p:"Jayson Tatum",ppg:26.9,fta:6.2},{p:"Devin Booker",ppg:26.8,fta:5.3},{p:"Donovan Mitchell",ppg:25.9,fta:4.7},{p:"Stephen Curry",ppg:25.5,fta:4.7},{p:"Karl-Anthony Towns",ppg:24.6,fta:6.3},{p:"Zach LaVine",ppg:24.4,fta:5.6},{p:"Jaylen Brown",ppg:23.6,fta:4.8},{p:"De'Aaron Fox",ppg:23.2,fta:5.9},{p:"Pascal Siakam",ppg:22.8,fta:5.6},{p:"CJ McCollum",ppg:22.1,fta:2.7},{p:"James Harden",ppg:22.0,fta:8.2},{p:"Darius Garland",ppg:21.7,fta:3.5},{p:"Anthony Edwards",ppg:21.3,fta:3.9},{p:"Dejounte Murray",ppg:21.1,fta:3.6},{p:"Tyler Herro",ppg:20.7,fta:3.3},{p:"Fred VanVleet",ppg:20.3,fta:3.4},{p:"Miles Bridges",ppg:20.2,fta:4.2},{p:"LaMelo Ball",ppg:20.1,fta:3.2},{p:"Julius Randle",ppg:20.1,fta:5.6}],
+  "2022-23":[{p:"Joel Embiid",ppg:33.1,fta:11.7,mvp:true},{p:"Luka Doncic",ppg:32.4,fta:10.5},{p:"Damian Lillard",ppg:32.2,fta:9.6},{p:"Shai Gilgeous-Alexander",ppg:31.4,fta:10.9},{p:"Giannis Antetokounmpo",ppg:31.1,fta:12.3},{p:"Jayson Tatum",ppg:30.1,fta:8.4},{p:"Donovan Mitchell",ppg:28.3,fta:5.4},{p:"Kyrie Irving",ppg:27.1,fta:4.6},{p:"Jaylen Brown",ppg:26.6,fta:5.1},{p:"Trae Young",ppg:26.2,fta:8.8},{p:"Ja Morant",ppg:26.2,fta:8.1},{p:"Lauri Markkanen",ppg:25.6,fta:6.0},{p:"Julius Randle",ppg:25.1,fta:6.9},{p:"De'Aaron Fox",ppg:25.0,fta:6.0},{p:"Zach LaVine",ppg:24.8,fta:5.6},{p:"Anthony Edwards",ppg:24.6,fta:5.3},{p:"DeMar DeRozan",ppg:24.5,fta:7.1},{p:"Nikola Jokic",ppg:24.5,fta:6.0},{p:"Pascal Siakam",ppg:24.2,fta:6.7},{p:"Jalen Brunson",ppg:24.0,fta:5.8},{p:"Kristaps Porzingis",ppg:23.2,fta:6.4},{p:"Jimmy Butler",ppg:22.9,fta:8.7},{p:"Jalen Green",ppg:22.1,fta:6.1},{p:"Keldon Johnson",ppg:22.0,fta:5.2},{p:"Klay Thompson",ppg:21.9,fta:1.9}],
+  "2023-24":[{p:"Luka Doncic",ppg:33.9,fta:8.7},{p:"Giannis Antetokounmpo",ppg:30.4,fta:10.7},{p:"Shai Gilgeous-Alexander",ppg:30.1,fta:8.7},{p:"Jalen Brunson",ppg:28.7,fta:6.5},{p:"Kevin Durant",ppg:27.1,fta:5.6},{p:"Devin Booker",ppg:27.1,fta:6.7},{p:"Jayson Tatum",ppg:26.9,fta:6.7},{p:"De'Aaron Fox",ppg:26.6,fta:5.7},{p:"Stephen Curry",ppg:26.4,fta:4.4},{p:"Nikola Jokic",ppg:26.4,fta:5.5,mvp:true},{p:"Tyrese Maxey",ppg:25.9,fta:5.4},{p:"Anthony Edwards",ppg:25.9,fta:6.4},{p:"LeBron James",ppg:25.7,fta:5.7},{p:"Kyrie Irving",ppg:25.6,fta:3.6},{p:"Anthony Davis",ppg:24.7,fta:6.8},{p:"Damian Lillard",ppg:24.3,fta:7.0},{p:"DeMar DeRozan",ppg:24.0,fta:7.7},{p:"Kawhi Leonard",ppg:23.7,fta:4.2},{p:"Jaylen Brown",ppg:23.0,fta:4.3},{p:"Zion Williamson",ppg:22.9,fta:7.1},{p:"Cade Cunningham",ppg:22.7,fta:4.4},{p:"Paul George",ppg:22.6,fta:3.9},{p:"Paolo Banchero",ppg:22.6,fta:7.0},{p:"Jaren Jackson Jr.",ppg:22.5,fta:6.3},{p:"Dejounte Murray",ppg:22.5,fta:3.4}],
+  "2024-25":[{p:"Shai Gilgeous-Alexander",ppg:32.7,fta:8.8,mvp:true},{p:"Giannis Antetokounmpo",ppg:30.4,fta:10.6},{p:"Nikola Jokic",ppg:29.6,fta:6.4},{p:"Anthony Edwards",ppg:27.6,fta:6.3},{p:"Jayson Tatum",ppg:26.8,fta:6.1},{p:"Kevin Durant",ppg:26.6,fta:5.8},{p:"Cade Cunningham",ppg:26.1,fta:5.3},{p:"Jalen Brunson",ppg:26.0,fta:6.9},{p:"Devin Booker",ppg:25.6,fta:6.4},{p:"Damian Lillard",ppg:24.9,fta:6.8},{p:"Stephen Curry",ppg:24.5,fta:4.3},{p:"Karl-Anthony Towns",ppg:24.4,fta:5.7},{p:"LeBron James",ppg:24.4,fta:4.7},{p:"Trae Young",ppg:24.2,fta:7.4},{p:"Franz Wagner",ppg:24.2,fta:5.2},{p:"Donovan Mitchell",ppg:24.0,fta:5.1},{p:"Tyler Herro",ppg:23.9,fta:4.2},{p:"De'Aaron Fox",ppg:23.5,fta:5.1},{p:"Zach LaVine",ppg:23.3,fta:3.9},{p:"James Harden",ppg:22.8,fta:7.3},{p:"DeMar DeRozan",ppg:22.2,fta:5.7},{p:"Jaylen Brown",ppg:22.2,fta:5.1},{p:"Jaren Jackson Jr.",ppg:22.2,fta:5.4},{p:"Norman Powell",ppg:21.8,fta:4.4},{p:"Jalen Williams",ppg:21.6,fta:4.3}],
+  "2025-26":[{p:"Luka Dončić",ppg:33.5,fta:10.1},{p:"Shai Gilgeous-Alexander",ppg:31.1,fta:9.0,mvp:true},{p:"Anthony Edwards",ppg:28.8,fta:7.2},{p:"Jaylen Brown",ppg:28.7,fta:7.5},{p:"Tyrese Maxey",ppg:28.3,fta:6.0},{p:"Kawhi Leonard",ppg:27.9,fta:6.4},{p:"Donovan Mitchell",ppg:27.9,fta:6.1},{p:"Nikola Jokić",ppg:27.7,fta:7.4},{p:"Devin Booker",ppg:26.1,fta:8.1},{p:"Jalen Brunson",ppg:26.0,fta:5.7},{p:"Kevin Durant",ppg:26.0,fta:6.0},{p:"Jamal Murray",ppg:25.4,fta:5.2},{p:"Victor Wembanyama",ppg:25.0,fta:7.0},{p:"Deni Avdija",ppg:24.2,fta:9.2},{p:"Pascal Siakam",ppg:24.0,fta:6.1},{p:"Cade Cunningham",ppg:23.9,fta:6.0},{p:"James Harden",ppg:23.6,fta:7.5},{p:"Jalen Johnson",ppg:22.5,fta:5.3},{p:"Paolo Banchero",ppg:22.2,fta:8.2},{p:"Norman Powell",ppg:21.7,fta:5.5},{p:"Trey Murphy III",ppg:21.5,fta:3.7},{p:"Brandon Ingram",ppg:21.5,fta:4.6},{p:"Julius Randle",ppg:21.1,fta:6.3},{p:"Cooper Flagg",ppg:21.0,fta:4.9},{p:"Zion Williamson",ppg:21.0,fta:7.5}]
+};
+
+// ─── PLAYER COLORS ───────────────────────────────────────────────────────────
+const playerColors = {
+  "Steve Nash": "#14b8a6",
+  "Dirk Nowitzki": "#3b82f6",
+  "Kobe Bryant": "#8b5cf6",
+  "LeBron James": "#f59e0b",
+  "Derrick Rose": "#ef4444",
+  "Kevin Durant": "#f97316",
+  "Stephen Curry": "#eab308",
+  "Russell Westbrook": "#6366f1",
+  "James Harden": "#dc2626",
+  "Giannis Antetokounmpo": "#22c55e",
+  "Nikola Jokic": "#60a5fa",
+  "Joel Embiid": "#e11d48",
+  "Shai Gilgeous-Alexander": "#06b6d4"
+};
+
+// ─── COMPUTE DERIVED FIELDS ───────────────────────────────────────────────────
+const data = raw.map(d => {
+  const adv_lg = +(d.fta - d.lg_avg).toFixed(2);
+  const adv_t32 = +(d.fta - d.top_avg).toFixed(2);
+  const extra_lg = +(adv_lg * d.ft_pct).toFixed(1);
+  const extra_t32 = +(adv_t32 * d.ft_pct).toFixed(1);
+  const adj_lg = +(d.ppg - extra_lg).toFixed(1);
+  const adj_t32 = +(d.ppg - extra_t32).toFixed(1);
+  const quad = adv_lg >= 0 && adv_t32 >= 0 ? 'q1' : adv_lg >= 0 ? 'q2' : 'q3';
+  return { ...d, adv_lg, adv_t32, extra_lg, extra_t32, adj_lg, adj_t32, quad };
+});
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const players = [...new Set(data.map(d => d.mvp))];
+let activeFilters = new Set(players);
+let charts = {};
+let sortDir = 1, sortCol = 0;
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function fmt(n, dec=1) { return n >= 0 ? '+'+n.toFixed(dec) : n.toFixed(dec); }
+function getColor(mvp, alpha=1) {
+  const c = playerColors[mvp] || '#ffffff';
+  if (alpha === 1) return c;
+  const r = parseInt(c.slice(1,3),16), g = parseInt(c.slice(3,5),16), b = parseInt(c.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+function filtered() { return data.filter(d => activeFilters.has(d.mvp)); }
+
+// ─── PLAYER CHIPS ─────────────────────────────────────────────────────────────
+function buildChips() {
+  const wrap = document.getElementById('playerChips');
+  players.forEach(p => {
+    const chip = document.createElement('div');
+    chip.className = 'chip active';
+    chip.style.borderColor = playerColors[p] || '#fff';
+    chip.style.color = playerColors[p] || '#fff';
+    chip.textContent = p.split(' ').pop();
+    chip.title = p;
+    chip.dataset.player = p;
+    chip.onclick = () => toggleChip(chip, p);
+    wrap.appendChild(chip);
+  });
+}
+
+function toggleChip(chip, player) {
+  if (activeFilters.has(player)) {
+    if (activeFilters.size === 1) return;
+    activeFilters.delete(player);
+    chip.classList.remove('active');
+    chip.style.borderColor = 'rgba(255,255,255,0.15)';
+    chip.style.color = 'var(--dim)';
+  } else {
+    activeFilters.add(player);
+    chip.classList.add('active');
+    chip.style.borderColor = playerColors[player] || '#fff';
+    chip.style.color = playerColors[player] || '#fff';
+  }
+  refreshAll();
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(i) {
+  document.querySelectorAll('.tab').forEach((t,j) => t.classList.toggle('active', i===j));
+  document.querySelectorAll('.tab-panel').forEach((p,j) => p.classList.toggle('active', i===j));
+}
+
+// ─── QUADRANT CHART ───────────────────────────────────────────────────────────
+function buildQuadChart() {
+  const ctx = document.getElementById('quadChart').getContext('2d');
+  const fd = filtered();
+
+  const datasets = players.filter(p => activeFilters.has(p)).map(p => {
+    const pts = fd.filter(d => d.mvp === p);
+    return {
+      label: p,
+      data: pts.map(d => ({ x: d.adv_lg, y: d.adv_t32, r: Math.max(8, d.ppg * 0.52), _d: d })),
+      backgroundColor: getColor(p, 0.75),
+      borderColor: getColor(p, 1),
+      borderWidth: 2
+    };
+  });
+
+  if (charts.quad) charts.quad.destroy();
+  charts.quad = new Chart(ctx, {
+    type: 'bubble',
+    data: { datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          enabled: false,
+          external: externalTooltip
+        },
+        annotation: {
+          annotations: {
+            lineV: { type:'line', xMin:0, xMax:0, borderColor:'rgba(255,255,255,0.2)', borderWidth:1, borderDash:[4,4] },
+            lineH: { type:'line', yMin:0, yMax:0, borderColor:'rgba(255,255,255,0.2)', borderWidth:1, borderDash:[4,4] },
+            q1: { type:'label', xValue:4, yValue:3.5, content:['FT VOLUME LEADERS'], color:'rgba(0,212,170,0.4)', font:{size:9,weight:'bold'} },
+            q2: { type:'label', xValue:3, yValue:-1.5, content:['MODERATE ADVANTAGE'], color:'rgba(245,158,11,0.4)', font:{size:9,weight:'bold'} },
+            q3: { type:'label', xValue:-1.2, yValue:-2.5, content:['EFFICIENCY MVPs'], color:'rgba(129,140,248,0.4)', font:{size:9,weight:'bold'} }
+          }
+        }
+      },
+      scales: {
+        x: {
+          title: { display:true, text:'FTA/Game vs League Average (→ More FTA than average player)', color:'#94a3b8', font:{size:11} },
+          grid: { color:'rgba(255,255,255,0.05)' },
+          ticks: { color:'#94a3b8' }
+        },
+        y: {
+          title: { display:true, text:'FTA/Game vs Top-Scorer Average (↑ More FTA than elite peers)', color:'#94a3b8', font:{size:11} },
+          grid: { color:'rgba(255,255,255,0.05)' },
+          ticks: { color:'#94a3b8' }
+        }
+      }
+    },
+    plugins: [annotationPlugin()]
+  });
+
+  buildQuadLegend();
+}
+
+function annotationPlugin() {
+  return {
+    id: 'quadLines',
+    beforeDraw(chart) {
+      const {ctx, scales:{x,y}, chartArea:{left,right,top,bottom}} = chart;
+      const x0 = x.getPixelForValue(0);
+      const y0 = y.getPixelForValue(0);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.setLineDash([5,5]);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0, top); ctx.lineTo(x0, bottom); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(left, y0); ctx.lineTo(right, y0); ctx.stroke();
+      ctx.setLineDash([]);
+      // Quadrant labels
+      ctx.font = '700 9px Segoe UI';
+      ctx.fillStyle = 'rgba(0,212,170,0.45)';
+      ctx.fillText('FT VOLUME LEADERS', x0+8, top+14);
+      ctx.fillStyle = 'rgba(245,158,11,0.45)';
+      ctx.fillText('MODERATE ADVANTAGE', x0+8, y0+14);
+      ctx.fillStyle = 'rgba(129,140,248,0.5)';
+      ctx.fillText('EFFICIENCY MVPs', left+6, y0+14);
+      ctx.restore();
+    }
+  };
+}
+
+function buildQuadLegend() {
+  const wrap = document.getElementById('quadLegend');
+  wrap.innerHTML = '';
+  players.filter(p => activeFilters.has(p)).forEach(p => {
+    const cnt = data.filter(d => d.mvp === p).length;
+    const el = document.createElement('div');
+    el.className = 'legend-item';
+    el.innerHTML = `<span class="legend-dot" style="background:${getColor(p)}"></span><span style="color:${getColor(p)}">${p.split(' ').pop()}${cnt>1?' (×'+cnt+')':''}</span>`;
+    wrap.appendChild(el);
+  });
+}
+
+// ─── EXTERNAL TOOLTIP ─────────────────────────────────────────────────────────
+function externalTooltip(context) {
+  const el = document.getElementById('tooltip');
+  if (context.tooltip.opacity === 0) { el.style.display='none'; return; }
+  const item = context.tooltip.dataPoints?.[0];
+  if (!item) { el.style.display='none'; return; }
+  const d = item.raw._d;
+  if (!d) { el.style.display='none'; return; }
+
+  const advLgSign = d.adv_lg >= 0 ? 'tt-pos' : 'tt-neg';
+  const advT32Sign = d.adv_t32 >= 0 ? 'tt-pos' : 'tt-neg';
+  const extraLgSign = d.extra_lg >= 0 ? 'tt-pos' : 'tt-neg';
+  const extraT32Sign = d.extra_t32 >= 0 ? 'tt-pos' : 'tt-neg';
+
+  el.innerHTML = `
+    <div class="tt-name" style="color:${getColor(d.mvp)}">${d.mvp} — ${d.season}</div>
+    <div class="tt-row"><span class="tt-label">PPG</span><span class="tt-val">${d.ppg}</span></div>
+    <div class="tt-row"><span class="tt-label">FTA/game</span><span class="tt-val">${d.fta} (#${d.rank_overall} overall)</span></div>
+    <div class="tt-row"><span class="tt-label">FT%</span><span class="tt-val">${(d.ft_pct*100).toFixed(1)}%</span></div>
+    <div class="tt-row"><span class="tt-label">vs League Avg (${d.lg_avg})</span><span class="tt-val ${advLgSign}">${fmt(d.adv_lg)} FTA/g</span></div>
+    <div class="tt-row"><span class="tt-label">vs Top-Scorer Avg (${d.top_avg})</span><span class="tt-val ${advT32Sign}">${fmt(d.adv_t32)} FTA/g</span></div>
+    <div class="tt-row"><span class="tt-label">Extra PPG vs League</span><span class="tt-val ${extraLgSign}">${fmt(d.extra_lg)} PPG</span></div>
+    <div class="tt-row"><span class="tt-label">Extra PPG vs Peers</span><span class="tt-val ${extraT32Sign}">${fmt(d.extra_t32)} PPG</span></div>
+    <div class="tt-row"><span class="tt-label">Adj PPG (lg avg FTA)</span><span class="tt-val tt-warn">${d.adj_lg}</span></div>
+    <div class="tt-row"><span class="tt-label">Adj PPG (top scorer FTA)</span><span class="tt-val tt-warn">${d.adj_t32}</span></div>
+    <div class="tt-row"><span class="tt-label">TS%</span><span class="tt-val">${(d.ts*100).toFixed(1)}%</span></div>
+  `;
+  el.style.display = 'block';
+  const e = context.chart.canvas.getBoundingClientRect();
+  el.style.left = (e.left + window.scrollX + context.tooltip.caretX + 12)+'px';
+  el.style.top = (e.top + window.scrollY + context.tooltip.caretY - 20)+'px';
+}
+
+// ─── TIMELINE CHART ───────────────────────────────────────────────────────────
+function buildTimeline() {
+  const ctx = document.getElementById('timelineChart').getContext('2d');
+  const labels = data.map(d => d.season.slice(-2)+'\n'+d.mvp.split(' ').pop());
+  const mvpColors = data.map(d => getColor(d.mvp));
+
+  if (charts.timeline) charts.timeline.destroy();
+  charts.timeline = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.map(d => d.season),
+      datasets: [
+        {
+          label: 'MVP FTA/game', data: data.map(d=>d.fta),
+          borderColor: '#00d4aa', backgroundColor: 'rgba(0,212,170,0.1)',
+          borderWidth: 2.5, pointRadius: 6, pointHoverRadius: 8, tension: 0.3,
+          pointBackgroundColor: data.map(d=>getColor(d.mvp)), fill: false
+        },
+        {
+          label: 'League Avg FTA', data: data.map(d=>d.lg_avg),
+          borderColor: '#f59e0b', borderWidth: 1.5, borderDash:[4,3],
+          pointRadius: 3, tension: 0.3, fill: false
+        },
+        {
+          label: 'Top-Scorer Avg FTA', data: data.map(d=>d.top_avg),
+          borderColor: '#818cf8', borderWidth: 1.5, borderDash:[4,3],
+          pointRadius: 3, tension: 0.3, fill: false
+        }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display:false },
+        tooltip: {
+          backgroundColor:'#1e2538',
+          titleColor:'#e2e8f0',
+          bodyColor:'#94a3b8',
+          borderColor:'rgba(0,212,170,0.3)',
+          borderWidth:1,
+          callbacks: {
+            title: items => { const d = data[items[0].dataIndex]; return `${d.season} — ${d.mvp}`; },
+            label: item => ` ${item.dataset.label}: ${item.raw.toFixed(1)}`
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color:'#94a3b8', maxRotation:45, font:{size:10} }, grid:{color:'rgba(255,255,255,0.05)'} },
+        y: { title:{display:true,text:'FTA per game',color:'#94a3b8'}, ticks:{color:'#94a3b8'}, grid:{color:'rgba(255,255,255,0.05)'}, min:2 }
+      }
+    }
+  });
+}
+
+function updateTimeline() {
+  if (!charts.timeline) return;
+  charts.timeline.data.datasets[0].hidden = !document.getElementById('togMvp').checked;
+  charts.timeline.data.datasets[1].hidden = !document.getElementById('togLeague').checked;
+  charts.timeline.data.datasets[2].hidden = !document.getElementById('togTop').checked;
+  charts.timeline.update();
+}
+
+function buildRankChart() {
+  const ctx = document.getElementById('rankChart').getContext('2d');
+  if (charts.rank) charts.rank.destroy();
+  charts.rank = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => `${d.season.slice(-2)} ${d.mvp.split(' ').pop()}`),
+      datasets: [
+        { label:'Overall FTA Rank', data: data.map(d=>d.rank_overall), backgroundColor:'rgba(0,212,170,0.5)', borderColor:'#00d4aa', borderWidth:1 },
+        { label:'Rank Among Top Scorers', data: data.map(d=>d.rank_top32), backgroundColor:'rgba(129,140,248,0.5)', borderColor:'#818cf8', borderWidth:1 }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend: { labels:{color:'#94a3b8',boxWidth:12} },
+        tooltip: {
+          backgroundColor:'#1e2538', borderColor:'rgba(0,212,170,0.3)', borderWidth:1,
+          titleColor:'#e2e8f0', bodyColor:'#94a3b8',
+          callbacks: { title: items => `${data[items[0].dataIndex].season} — ${data[items[0].dataIndex].mvp}` }
+        }
+      },
+      scales: {
+        x: { ticks:{color:'#94a3b8',font:{size:9},maxRotation:45}, grid:{display:false} },
+        y: { reverse:true, title:{display:true,text:'Rank (1 = most FTA)',color:'#94a3b8'}, ticks:{color:'#94a3b8'}, grid:{color:'rgba(255,255,255,0.05)'}, min:0 }
+      }
+    }
+  });
+}
+
+// ─── ADJUSTED PPG CHARTS ──────────────────────────────────────────────────────
+function buildAdjChart() {
+  const ctx = document.getElementById('adjChart').getContext('2d');
+  const fd = filtered();
+  if (charts.adj) charts.adj.destroy();
+  charts.adj = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: fd.map(d => `${d.season.slice(-2)} ${d.mvp.split(' ').pop()}`),
+      datasets: [
+        { label:'Actual PPG', data: fd.map(d=>d.ppg), backgroundColor:'rgba(0,212,170,0.7)', borderRadius:3 },
+        { label:'Adj PPG (league avg FTA)', data: fd.map(d=>d.adj_lg), backgroundColor:'rgba(245,158,11,0.55)', borderRadius:3 },
+        { label:'Adj PPG (top scorer avg FTA)', data: fd.map(d=>d.adj_t32), backgroundColor:'rgba(129,140,248,0.55)', borderRadius:3 }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend: { labels:{color:'#94a3b8',boxWidth:12} },
+        tooltip: {
+          backgroundColor:'#1e2538', borderColor:'rgba(0,212,170,0.3)', borderWidth:1,
+          titleColor:'#e2e8f0', bodyColor:'#94a3b8',
+          callbacks: {
+            title: items => { const d=fd[items[0].dataIndex]; return `${d.season} — ${d.mvp}`; },
+            afterBody: items => {
+              const d=fd[items[0].dataIndex];
+              return [`Extra PPG vs league: ${fmt(d.extra_lg)}`, `Extra PPG vs peers: ${fmt(d.extra_t32)}`];
+            }
+          }
+        }
+      },
+      scales: {
+        x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45},grid:{display:false}},
+        y:{ticks:{color:'#94a3b8'},grid:{color:'rgba(255,255,255,0.05)'},min:15}
+      }
+    }
+  });
+}
+
+function buildExtraPPGChart() {
+  const ctx = document.getElementById('extraPPGChart').getContext('2d');
+  const fd = filtered();
+  if (charts.extra) charts.extra.destroy();
+  charts.extra = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: fd.map(d => `${d.season.slice(-2)} ${d.mvp.split(' ').pop()}`),
+      datasets: [
+        {
+          label:'Extra PPG vs League Avg',
+          data: fd.map(d=>d.extra_lg),
+          backgroundColor: fd.map(d=>d.extra_lg>=0?'rgba(245,158,11,0.7)':'rgba(239,68,68,0.7)'),
+          borderRadius:3
+        },
+        {
+          label:'Extra PPG vs Top-Scorer Avg',
+          data: fd.map(d=>d.extra_t32),
+          backgroundColor: fd.map(d=>d.extra_t32>=0?'rgba(129,140,248,0.7)':'rgba(239,68,68,0.4)'),
+          borderRadius:3
+        }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend:{labels:{color:'#94a3b8',boxWidth:12}},
+        tooltip:{
+          backgroundColor:'#1e2538',borderColor:'rgba(0,212,170,0.3)',borderWidth:1,
+          titleColor:'#e2e8f0',bodyColor:'#94a3b8',
+          callbacks:{title:items=>`${fd[items[0].dataIndex].season} — ${fd[items[0].dataIndex].mvp}`}
+        }
+      },
+      scales:{
+        x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45},grid:{display:false}},
+        y:{ticks:{color:'#94a3b8'},grid:{color:'rgba(255,255,255,0.05)'},
+          title:{display:true,text:'Extra PPG from FT advantage',color:'#94a3b8'}}
+      }
+    }
+  });
+}
+
+// ─── SEASON DRILL-DOWN ────────────────────────────────────────────────────────
+function buildSeasonSelector() {
+  const sel = document.getElementById('seasonSel');
+  data.forEach((d,i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${d.season} — ${d.mvp}`;
+    sel.appendChild(opt);
+  });
+  sel.value = data.length - 1;
+  updateDrillDown();
+}
+
+function updateDrillDown() {
+  const i = +document.getElementById('seasonSel').value;
+  const d = data[i];
+  const quadLabel = {q1:'FT Volume Leader',q2:'Moderate Advantage',q3:'Efficiency MVP'}[d.quad];
+  const quadPill = {q1:'<span class="pill q1">FT Volume Leader</span>',q2:'<span class="pill q2">Moderate Advantage</span>',q3:'<span class="pill q3">Efficiency MVP</span>'}[d.quad];
+
+  document.getElementById('drillTitle').innerHTML = `${d.season} — ${d.mvp} ${quadPill}`;
+
+  const adjLgDiff = (d.ppg - d.adj_lg).toFixed(1);
+  const adjT32Diff = (d.ppg - d.adj_t32).toFixed(1);
+
+  document.getElementById('drillStats').innerHTML = `
+    <div class="stat-box highlight"><div class="sv">${d.ppg}</div><div class="sl">Actual PPG</div></div>
+    <div class="stat-box highlight"><div class="sv">${d.fta}</div><div class="sl">FTA/game</div></div>
+    <div class="stat-box"><div class="sv">${(d.ft_pct*100).toFixed(1)}%</div><div class="sl">FT%</div></div>
+    <div class="stat-box"><div class="sv">#${d.rank_overall}</div><div class="sl">Overall FTA rank</div></div>
+    <div class="stat-box"><div class="sv">#${d.rank_top32}</div><div class="sl">Rank among top scorers</div></div>
+    <div class="stat-box"><div class="sv">${(d.ts*100).toFixed(1)}%</div><div class="sl">True Shooting %</div></div>
+    <div class="stat-box ${d.adv_lg>=0?'highlight':'danger'}"><div class="sv">${fmt(d.adv_lg)}</div><div class="sl">vs League Avg (${d.lg_avg})</div></div>
+    <div class="stat-box ${d.adv_t32>=0?'highlight':'danger'}"><div class="sv">${fmt(d.adv_t32)}</div><div class="sl">vs Top-Scorer Avg (${d.top_avg})</div></div>
+    <div class="stat-box ${d.extra_lg>=0?'warn':'danger'}"><div class="sv">${fmt(d.extra_lg)} PPG</div><div class="sl">Extra points (vs league FTA)</div></div>
+    <div class="stat-box warn"><div class="sv">${d.adj_lg}</div><div class="sl">Adj PPG (league avg FTA)<br><span style="font-size:0.65rem;opacity:0.7">−${adjLgDiff} from actual</span></div></div>
+    <div class="stat-box warn"><div class="sv">${d.adj_t32}</div><div class="sl">Adj PPG (top scorer avg FTA)<br><span style="font-size:0.65rem;opacity:0.7">−${adjT32Diff} from actual</span></div></div>
+    <div class="stat-box"><div class="sv">${d.gp}</div><div class="sl">Games played</div></div>
+  `;
+
+  const advLgPct = ((d.fta/d.lg_avg-1)*100).toFixed(0);
+  const advT32Pct = ((d.fta/d.top_avg-1)*100).toFixed(0);
+  document.getElementById('drillInsight').innerHTML =
+    `<strong>${d.mvp}'s ${d.season} season:</strong> His ${d.fta} FTA/game ranked <strong>#${d.rank_overall}</strong> in the entire league and <strong>#${d.rank_top32}</strong> among top scorers. ` +
+    `${d.adv_lg>=0?`He attempted <strong>${fmt(d.adv_lg)} more FTAs</strong> than the league average (${advLgPct}% above avg), generating <strong>${fmt(d.extra_lg)} extra PPG</strong> from the line.`:
+    `He attempted <strong>${Math.abs(d.adv_lg).toFixed(1)} fewer FTAs</strong> than the league average — one of only two MVPs in this dataset to be below league average.`} ` +
+    `${d.adv_t32>=0?`Versus the top-scorer average of ${d.top_avg}, he was <strong>${fmt(d.adv_t32)} FTA/game above his peers</strong>.`:
+    `Against his elite-scoring peers (avg ${d.top_avg} FTA), he was actually <strong>${Math.abs(d.adv_t32).toFixed(1)} FTA below that group</strong> — winning MVP through efficiency, not FT volume.`}`;
+
+  buildDrillScatter(i);
+  buildDrillBar(i);
+}
+
+function buildDrillScatter(idx) {
+  const ctx = document.getElementById('drillScatter').getContext('2d');
+  const d = data[idx];
+  const pts = (scorers[d.season] || []);
+  const bgColors = pts.map(p => p.mvp ? getColor(d.mvp, 0.9) : 'rgba(148,163,184,0.3)');
+  const borderColors = pts.map(p => p.mvp ? getColor(d.mvp, 1) : 'rgba(148,163,184,0.5)');
+  const radii = pts.map(p => p.mvp ? 9 : 5);
+
+  if (charts.drillScatter) charts.drillScatter.destroy();
+  charts.drillScatter = new Chart(ctx, {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Top Scorers',
+        data: pts.map(p => ({ x: p.ppg, y: p.fta, _p: p.p, _mvp: p.mvp })),
+        pointBackgroundColor: bgColors,
+        pointBorderColor: borderColors,
+        pointRadius: radii,
+        pointHoverRadius: radii.map(r=>r+2)
+      },
+      {
+        label:'League Avg FTA', type:'line',
+        data:[{x:15,y:d.lg_avg},{x:38,y:d.lg_avg}],
+        borderColor:'rgba(245,158,11,0.4)', borderDash:[4,3], borderWidth:1, pointRadius:0
+      },
+      {
+        label:'Top-Scorer Avg FTA', type:'line',
+        data:[{x:15,y:d.top_avg},{x:38,y:d.top_avg}],
+        borderColor:'rgba(129,140,248,0.4)', borderDash:[4,3], borderWidth:1, pointRadius:0
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#1e2538', borderColor:'rgba(0,212,170,0.3)', borderWidth:1,
+          titleColor:'#e2e8f0', bodyColor:'#94a3b8',
+          callbacks:{
+            title: items => {
+              const p = items[0].raw._p;
+              return p ? `${p}${items[0].raw._mvp?'  ← MVP':''}` : items[0].dataset.label;
+            },
+            label: items => ` PPG: ${items.raw.x}  |  FTA/g: ${items.raw.y}`
+          }
+        }
+      },
+      scales:{
+        x:{title:{display:true,text:'PPG',color:'#94a3b8'},ticks:{color:'#94a3b8'},grid:{color:'rgba(255,255,255,0.05)'}},
+        y:{title:{display:true,text:'FTA/game',color:'#94a3b8'},ticks:{color:'#94a3b8'},grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+}
+
+function buildDrillBar(idx) {
+  const ctx = document.getElementById('drillBar').getContext('2d');
+  const d = data[idx];
+  if (charts.drillBar) charts.drillBar.destroy();
+  charts.drillBar = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['MVP FTA/game', 'League Avg FTA', 'Top-Scorer Avg FTA'],
+      datasets: [{
+        data: [d.fta, d.lg_avg, d.top_avg],
+        backgroundColor: [getColor(d.mvp, 0.8), 'rgba(245,158,11,0.6)', 'rgba(129,140,248,0.6)'],
+        borderColor: [getColor(d.mvp), '#f59e0b', '#818cf8'],
+        borderWidth: 2, borderRadius: 5
+      }]
+    },
+    options: {
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#1e2538',titleColor:'#e2e8f0',bodyColor:'#94a3b8',borderColor:'rgba(0,212,170,0.3)',borderWidth:1} },
+      scales:{
+        x:{ticks:{color:'#94a3b8'},grid:{color:'rgba(255,255,255,0.05)'},min:0},
+        y:{ticks:{color:'#94a3b8'},grid:{display:false}}
+      }
+    }
+  });
+}
+
+// ─── DATA TABLE ───────────────────────────────────────────────────────────────
+function buildTable() {
+  const tbody = document.getElementById('tableBody');
+  renderTable(data, tbody);
+}
+
+function renderTable(rows, tbody) {
+  tbody.innerHTML = '';
+  rows.forEach(d => {
+    const tr = document.createElement('tr');
+    const quadPill = {
+      q1: '<span class="pill q1">Volume Leader</span>',
+      q2: '<span class="pill q2">Moderate</span>',
+      q3: '<span class="pill q3">Efficiency</span>'
+    }[d.quad];
+    tr.innerHTML = `
+      <td>${d.season}</td>
+      <td style="color:${getColor(d.mvp)};font-weight:700">${d.mvp}</td>
+      <td>${d.ppg}</td>
+      <td style="font-weight:700">${d.fta}</td>
+      <td>${(d.ft_pct*100).toFixed(1)}%</td>
+      <td>#${d.rank_overall}</td>
+      <td>${d.lg_avg}</td>
+      <td>${d.top_avg}</td>
+      <td class="${d.adv_lg>=0?'pos':'neg'}">${fmt(d.adv_lg)}</td>
+      <td class="${d.adv_t32>=0?'pos':'neg'}">${fmt(d.adv_t32)}</td>
+      <td class="${d.extra_lg>=0?'pos':'neg'}">${fmt(d.extra_lg)} PPG</td>
+      <td class="neut">${d.adj_lg}</td>
+      <td class="neut">${d.adj_t32}</td>
+      <td>${(d.ts*100).toFixed(1)}%</td>
+      <td>${quadPill}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function sortTable(col) {
+  const keys = ['season','mvp','ppg','fta','ft_pct','rank_overall','lg_avg','top_avg','adv_lg','adv_t32','extra_lg','adj_lg','adj_t32','ts','quad'];
+  const k = keys[col];
+  sortDir = sortDir * -1;
+  const sorted = [...data].sort((a,b) => {
+    const va = typeof a[k]==='string'?a[k]:+a[k];
+    const vb = typeof b[k]==='string'?b[k]:+b[k];
+    return sortDir * (va < vb ? -1 : va > vb ? 1 : 0);
+  });
+  renderTable(sorted, document.getElementById('tableBody'));
+}
+
+// ─── REFRESH ALL ──────────────────────────────────────────────────────────────
+function refreshAll() {
+  buildQuadChart();
+  buildAdjChart();
+  buildExtraPPGChart();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+buildChips();
+buildQuadChart();
+buildTimeline();
+buildRankChart();
+buildAdjChart();
+buildExtraPPGChart();
+buildSeasonSelector();
+buildTable();
+
+// hide tooltip on mouse out
+document.addEventListener('mousemove', e => {
+  const tt = document.getElementById('tooltip');
+  if (!e.target.closest('canvas')) tt.style.display='none';
+});
+</script>
+</body>
+</html>
